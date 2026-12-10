@@ -1,5 +1,7 @@
 # Simulador didáctico del deterioro de la marraqueta
 
+[Abrir el simulador en GitHub Pages](https://lenzalanoca.github.io/simulador-numerico-deterioro-pan/)
+
 Explora de forma interactiva cómo el ambiente y el almacenamiento influyen en la humedad, el endurecimiento y el crecimiento de moho en la marraqueta. El simulador combina un modelo de cinco ecuaciones diferenciales ordinarias (EDO) con métodos numéricos clásicos para mostrar no solo el resultado, sino también cómo se aproxima.
 
 ## Qué puedes explorar
