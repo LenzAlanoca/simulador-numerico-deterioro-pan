@@ -33,13 +33,13 @@ Abre [`index.html`](./index.html) en un navegador moderno. No requiere instalaci
 
 ## Publicación con GitHub Pages
 
-El sitio es estático y `index.html` está en la raíz, así que no requiere un proceso de build:
+Este repositorio ya está publicado desde la rama `main` y la carpeta `/(root)`. Para publicar una copia del proyecto en otro repositorio:
 
 1. Sube el contenido del repositorio a la rama `main`.
 2. En **Settings → Pages**, elige **Deploy from a branch**.
 3. Selecciona la rama `main` y la carpeta `/(root)`, y guarda.
 
-GitHub Pages publicará el simulador en la URL que indique la configuración del repositorio.
+Como el sitio es estático y `index.html` está en la raíz, no requiere un proceso de build.
 
 ## Alcance educativo
 
