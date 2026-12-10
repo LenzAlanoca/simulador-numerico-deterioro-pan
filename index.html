@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Numérico del Deterioro de la Marraqueta (Modelo Baranyi-Roberts & Rosso)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #e2e8f0;
+        }
+        .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #1e293b;
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+
+        :root { color-scheme: light; }
+
+        body {
+            background: #f4f1e9 !important;
+            color: #334155 !important;
+            line-height: 1.55;
+        }
+
+        header {
+            background: rgba(255, 253, 248, 0.97) !important;
+            border-color: #e8e1d6 !important;
+            box-shadow: 0 3px 12px rgba(60, 48, 30, 0.06);
+        }
+
+        .app-header-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            justify-items: center;
+            gap: 0.55rem;
+            padding-top: 0.8rem;
+            padding-bottom: 0.8rem;
+        }
+
+        .brand-lockup {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.9rem;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #e7d4b5;
+            border-radius: 14px;
+            background: #f7eddd;
+            color: #8a5a16 !important;
+            box-shadow: 0 2px 5px rgba(60, 48, 30, 0.06);
+        }
+
+        .brand-copy { min-width: 0; text-align: center; }
+        .brand-copy h1 { justify-content: center; line-height: 1.35; }
+
+        .header-status {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            min-height: 34px;
+            padding: 0.4rem 0.7rem !important;
+            border: 1px solid #e5dfd4 !important;
+            border-radius: 999px !important;
+            background: #f7f4ed !important;
+            color: #475569 !important;
+            white-space: nowrap;
+        }
+
+        .status-chip.method-chip {
+            border-color: #b7d9d1 !important;
+            background: #e9f4f0 !important;
+            color: #176b61 !important;
+        }
+
+        main .panel-surface {
+            background-color: #fffefa !important;
+            border-color: #e7e0d5 !important;
+            border-radius: 1.1rem;
+            box-shadow: 0 4px 14px rgba(60, 48, 30, 0.055) !important;
+        }
+
+        .intro-panel {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1.05rem 1.25rem;
+            border-left: 4px solid #bd8a3c !important;
+        }
+
+        .intro-kicker {
+            color: #8a5a16;
+            font-size: 0.67rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .intro-panel h2 {
+            margin-top: 0.1rem;
+            color: #283747 !important;
+            font-size: 1.05rem !important;
+        }
+
+        .intro-copy p {
+            max-width: 72ch;
+            margin-top: 0.25rem;
+            color: #52616b;
+            font-size: 0.82rem;
+        }
+
+        .intro-model {
+            max-width: 82ch;
+            margin-top: 0.7rem;
+            padding-top: 0.65rem;
+            border-top: 1px solid #e8e1d6;
+            color: #52616b;
+            font-size: 0.72rem;
+            line-height: 1.5;
+        }
+
+        .intro-model-title {
+            color: #334155;
+            font-weight: 700;
+        }
+
+        .intro-model-equation {
+            display: block;
+            margin: 0.2rem 0 0.45rem;
+            color: #176f65;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .intro-variable-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.2rem 0.8rem;
+        }
+
+        .intro-variable-list strong { color: #334155; }
+
+        .intro-model-note {
+            margin-top: 0.35rem;
+            color: #64748b;
+            font-size: 0.68rem;
+        }
+
+        .intro-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.45rem;
+        }
+
+        .intro-step {
+            padding: 0.4rem 0.65rem;
+            border: 1px solid #e8e1d6;
+            border-radius: 999px;
+            background: #faf8f3;
+            color: #52616b;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+
+        .intro-step strong { color: #176f65; }
+
+        [class*="bg-slate-950"] { background-color: #faf8f3 !important; }
+        [class*="bg-slate-900"] { background-color: #fffefa !important; }
+        [class*="bg-slate-800"] { background-color: #f1eee7 !important; }
+        [class*="bg-cyan-950"] { background-color: #e7f2ef !important; }
+        [class*="border-slate-800"],
+        [class*="border-slate-700"] { border-color: #e3ddd2 !important; }
+
+        [class~="text-white"] { color: #1e293b !important; }
+        [class*="text-slate-400"] { color: #64748b !important; }
+        [class*="text-slate-300"] { color: #475569 !important; }
+        [class*="text-slate-200"] { color: #334155 !important; }
+        [class*="text-cyan-300"],
+        [class*="text-cyan-400"] { color: #087e78 !important; }
+        [class*="text-sky-400"] { color: #0369a1 !important; }
+        [class*="text-amber-300"],
+        [class*="text-amber-400"] { color: #9a6416 !important; }
+        [class*="text-amber-200"] { color: #805314 !important; }
+        [class*="text-emerald-300"],
+        [class*="text-emerald-400"] { color: #087c62 !important; }
+        [class*="text-orange-400"] { color: #b45309 !important; }
+        [class*="text-rose-300"],
+        [class*="text-rose-400"] { color: #be123c !important; }
+
+        main h2,
+        main h3 {
+            color: #334155 !important;
+            font-size: 0.92rem !important;
+            letter-spacing: 0.01em !important;
+            text-transform: none !important;
+        }
+
+        [class~="text-[10px]"] { font-size: 0.6875rem !important; }
+        [class~="text-[11px]"] { font-size: 0.75rem !important; }
+
+        #city-grid .city-btn {
+            min-height: 52px;
+            border-radius: 0.8rem;
+            transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+        }
+
+        #city-grid .city-btn:hover { transform: translateY(-1px); }
+        #city-grid .city-btn.active {
+            background-color: #e7f2ef !important;
+            border-color: #178579 !important;
+            box-shadow: inset 3px 0 #178579;
+        }
+
+        select {
+            border-color: #d9d3c8 !important;
+            background-color: #fffefa !important;
+            color: #334155 !important;
+        }
+
+        input[type="range"] {
+            background: #d6d2c8;
+            height: 7px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            width: 17px;
+            height: 17px;
+            border: 3px solid #fffefa;
+            background: #168579;
+            box-shadow: 0 1px 5px rgba(23, 83, 75, 0.3);
+        }
+
+        .plot-surface {
+            background-color: #142331 !important;
+            border-color: #d7dedb !important;
+        }
+
+        #btab-btn-table,
+        #btab-btn-math {
+            border: 1px solid transparent;
+            border-radius: 0.75rem;
+            padding: 0.65rem 0.9rem;
+            transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+        }
+
+        #btab-btn-table[class*="bg-cyan-500"],
+        #btab-btn-math[class*="bg-cyan-500"] {
+            background: #176f65 !important;
+            color: #fff !important;
+            box-shadow: 0 2px 5px rgba(23, 111, 101, 0.18) !important;
+        }
+
+        #btab-btn-table:not([class*="bg-cyan-500"]),
+        #btab-btn-math:not([class*="bg-cyan-500"]) {
+            background: transparent !important;
+            color: #52616b !important;
+        }
+
+        #btab-btn-table:not([class*="bg-cyan-500"]):hover,
+        #btab-btn-math:not([class*="bg-cyan-500"]):hover {
+            background: #f1eee7 !important;
+        }
+
+        .math-intro {
+            margin-bottom: 0.9rem;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e8e1d6;
+            border-left: 3px solid #bd8a3c;
+            border-radius: 0.75rem;
+            background: #faf7ef;
+            color: #475569;
+            font-size: 0.82rem;
+        }
+
+        .math-grid { align-items: stretch; }
+
+        .equation-card {
+            min-width: 0;
+            padding: 1rem !important;
+            border-color: #e7e0d5 !important;
+            border-radius: 0.9rem !important;
+            background: #fffefa !important;
+            box-shadow: 0 2px 6px rgba(60, 48, 30, 0.035);
+        }
+
+        .equation-title {
+            min-height: 2.4rem;
+            display: flex;
+            align-items: center;
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+
+        .math-equation {
+            overflow-x: hidden;
+            overflow-wrap: anywhere;
+            padding: 0.75rem 0.85rem !important;
+            border: 1px solid #dfe9e3 !important;
+            border-left: 3px solid #27877b !important;
+            border-radius: 0.65rem !important;
+            background: #f2f7f3 !important;
+            color: #1f443d !important;
+            font-size: 0.77rem !important;
+            line-height: 1.75;
+            white-space: normal;
+        }
+
+        .math-equation sub,
+        .math-equation sup,
+        .math-inline sub,
+        .math-inline sup {
+            font-size: 0.72em;
+            line-height: 0;
+        }
+
+        .math-explanation {
+            margin-top: 0.7rem;
+            color: #52616b !important;
+            font-size: 0.82rem;
+            line-height: 1.65;
+        }
+
+        .plot-surface + div { border-color: #e3ddd2 !important; }
+
+        .method-guide {
+            padding: 0.65rem 0.8rem;
+            border: 1px solid #dfe9e3;
+            border-left: 3px solid #27877b;
+            border-radius: 0.7rem;
+            background: #f5f8f4;
+            color: #52616b;
+            font-size: 0.72rem;
+            line-height: 1.5;
+        }
+
+        .method-guide-title {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: #176f65;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+
+        .method-guide-list {
+            display: grid;
+            gap: 0.28rem;
+        }
+
+        .method-guide-list strong { color: #334155; }
+
+        .method-guide-note {
+            margin-top: 0.4rem;
+            color: #64748b;
+            font-size: 0.68rem;
+        }
+
+        .method-comparison {
+            padding: 0.7rem 0.8rem;
+            border: 1px solid #dfe9e3;
+            border-radius: 0.75rem;
+            background: #fffefa;
+            color: #52616b;
+        }
+
+        .method-comparison-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-bottom: 0.45rem;
+            color: #334155;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .method-comparison-heading span {
+            color: #087e78;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            white-space: nowrap;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: minmax(5rem, 1.5fr) repeat(2, minmax(5rem, 1fr));
+            max-width: 38rem;
+            align-items: center;
+            column-gap: 0.75rem;
+            row-gap: 0.3rem;
+            font-size: 0.7rem;
+        }
+
+        .comparison-column-heading {
+            color: #64748b;
+            font-size: 0.63rem;
+            font-weight: 600;
+        }
+
+        .comparison-value {
+            color: #334155;
+            font-family: 'JetBrains Mono', monospace;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .comparison-reference {
+            margin-top: 0.2rem;
+            padding-top: 0.35rem;
+            border-top: 1px solid #e8e1d6;
+            color: #176f65;
+            font-weight: 700;
+        }
+
+        .comparison-footnote {
+            margin-top: 0.45rem;
+            color: #64748b;
+            font-size: 0.66rem;
+        }
+
+        .continuous-model {
+            margin-top: 0.55rem;
+            padding: 0.65rem 0.75rem;
+            border-left: 3px solid #0f9b8e;
+            border-radius: 0.45rem;
+            background: #f3f8f5;
+            color: #52616b;
+            font-size: 0.68rem;
+            line-height: 1.5;
+        }
+
+        .continuous-model-equation {
+            display: block;
+            margin: 0.2rem 0;
+            color: #176f65;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .iteration-table {
+            min-width: 1320px;
+        }
+
+        .iteration-table th,
+        .iteration-table td { white-space: nowrap; }
+
+        .table-explainer {
+            margin-top: 0.55rem;
+            color: #64748b;
+            font-size: 0.72rem;
+            line-height: 1.5;
+        }
+
+        ::-webkit-scrollbar-track { background: #f1eee7; }
+        ::-webkit-scrollbar-thumb { background: #d0c9bc; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa18f; }
+
+        @media (max-width: 900px) {
+            .app-header-content {
+                gap: 0.45rem;
+            }
+
+            .brand-lockup { justify-content: center; }
+            .header-status { justify-content: center; }
+            .intro-panel { grid-template-columns: 1fr; gap: 0.8rem; }
+            .intro-steps { justify-content: flex-start; }
+        }
+
+        @media (max-width: 560px) {
+            .brand-mark { flex-basis: 40px; width: 40px; height: 40px; }
+            .header-status { font-size: 0.68rem; }
+            .status-chip { white-space: normal; }
+            #btab-btn-table,
+            #btab-btn-math { padding: 0.55rem 0.65rem; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- ENCABEZADO DE LABORATORIO -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="app-header-content max-w-7xl mx-auto px-4">
+            <div class="brand-lockup">
+                <div class="brand-mark flex items-center justify-center font-mono-code font-bold text-base">
+                    5EDO
+                </div>
+                <div class="brand-copy">
+                    <h1 class="text-base md:text-lg font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+                        Simulador Numérico del Deterioro de la Marraqueta
+                        <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                            Baranyi-Roberts & Rosso (0–168 h)
+                        </span>
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        Fick Barométrico (1–2 h), Cinética Térmica de Avrami y Microbiología Predictiva (7 Días)
+                    </p>
+                </div>
+            </div>
+
+            <div class="header-status text-xs">
+                <span id="header-city-badge" class="status-chip px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 font-medium">
+                    📍 La Paz / El Alto (3650 m | 64.5 kPa)
+                </span>
+                <span id="header-method-badge" class="status-chip method-chip px-2.5 py-1 rounded-lg bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 font-mono-code">
+                    RK4 | Δt = 1.0 h
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <section class="intro-panel panel-surface lg:col-span-12">
+            <div class="intro-copy">
+                <div class="intro-kicker">Guía del simulador</div>
+                <h2>¿Cómo se deteriora el pan con el tiempo?</h2>
+                <p>
+                    Explora cómo el ambiente afecta la humedad de la corteza y la miga, el endurecimiento y el crecimiento del moho.
+                    Elige una ciudad y un método numérico; luego avanza por los siete días para comparar las curvas y revisar la tabla.
+                </p>
+                <div class="intro-model" aria-label="Fórmula principal y variables del modelo">
+                    <div class="intro-model-title">Fórmula principal: crecimiento del moho</div>
+                    <span class="intro-model-equation">
+                        dM/dt = [q/(1 + q)] × μ<sub>max</sub>(T, a<sub>w,núcleo</sub>) × (1 − M) × M
+                    </span>
+                    <div>La ecuación indica cuánto cambia M en cada instante: q representa la adaptación, μ<sub>max</sub> el ritmo de crecimiento por el ambiente y M(1 − M) limita el crecimiento entre 0 y 1.</div>
+                    <div class="intro-variable-list">
+                        <span><strong>M:</strong> biomasa de moho normalizada; se muestra como porcentaje.</span>
+                        <span><strong>q:</strong> estado de adaptación de las esporas.</span>
+                        <span><strong>μ<sub>max</sub>:</strong> tasa máxima de crecimiento (h<sup>−1</sup>), dependiente de T y del agua disponible.</span>
+                        <span><strong>a<sub>w,núcleo</sub>:</strong> actividad de agua estimada en el núcleo: 0.92 a<sub>w,m</sub> + 0.08 a<sub>w,c</sub>.</span>
+                        <span><strong>a<sub>w,c</sub> / a<sub>w,m</sub>:</strong> actividad de agua en corteza / miga.</span>
+                        <span><strong>S:</strong> avance de la retrogradación del almidón, relacionado con el endurecimiento.</span>
+                    </div>
+                    <div class="intro-model-note">
+                        t = tiempo en horas; T = temperatura (°C); HR = humedad relativa (%); P = presión atmosférica (kPa, influida por la altitud).
+                        HR, P y el tipo de almacenamiento afectan el intercambio de humedad.
+                        El sistema completo tiene cinco EDO; sus ecuaciones se detallan en “Sistema de 5 EDOs y Fundamento”.
+                    </div>
+                </div>
+            </div>
+            <div class="intro-steps" aria-label="Pasos para usar el simulador">
+                <span class="intro-step"><strong>1</strong> Ambiente</span>
+                <span class="intro-step"><strong>2</strong> Método y paso</span>
+                <span class="intro-step"><strong>3</strong> Curvas y tabla</span>
+            </div>
+        </section>
+
+        <!-- PANEL IZQUIERDO: PARÁMETROS AMBIENTALES Y NUMÉRICOS (4 COLUMNAS) -->
+        <aside class="lg:col-span-4 space-y-4">
+
+            <!-- 1. REGIONES DE BOLIVIA Y VARIABLES FÍSICAS -->
+            <section class="panel-surface bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <span class="text-amber-400">01.</span> Regiones de Bolivia
+                    </h2>
+                    <span id="badge-presion" class="text-xs font-mono-code font-semibold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                        P = 64.5 kPa
+                    </span>
+                </div>
+
+                <!-- Presets de Ciudades -->
+                <div class="grid grid-cols-2 gap-1.5 mb-3.5 max-h-56 overflow-y-auto pr-1" id="city-grid">
+                    <button data-city="lapaz" class="city-btn active text-left p-2 rounded-xl border-2 border-cyan-400 bg-cyan-950/30 transition">
+                        <div class="font-semibold text-xs text-white">La Paz / El Alto</div>
+                        <div class="text-[10px] text-cyan-300 font-mono-code">3650m | 15°C | 42% HR</div>
+                    </button>
+                    <button data-city="santacruz" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Santa Cruz</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">416m | 30°C | 82% HR</div>
+                    </button>
+                    <button data-city="cochabamba" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Cochabamba</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">2558m | 22°C | 55% HR</div>
+                    </button>
+                    <button data-city="beni" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Trinidad / Beni</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">155m | 31°C | 85% HR</div>
+                    </button>
+                    <button data-city="tarija" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Tarija</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">1854m | 23°C | 58% HR</div>
+                    </button>
+                    <button data-city="sucre" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Sucre</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">2810m | 19°C | 50% HR</div>
+                    </button>
+                    <button data-city="oruro" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Oruro</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">3735m | 13.5°C | 36% HR</div>
+                    </button>
+                    <button data-city="potosi" class="city-btn text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition">
+                        <div class="font-semibold text-xs text-slate-200">Potosí</div>
+                        <div class="text-[10px] text-slate-400 font-mono-code">4090m | 12°C | 35% HR</div>
+                    </button>
+                    <button data-city="nevera" class="city-btn col-span-2 text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition flex items-center justify-between">
+                        <div>
+                            <div class="font-semibold text-xs text-slate-200">Refrigerador Doméstico (4°C | 75% HR)</div>
+                            <div class="text-[10px] text-amber-400/90 font-mono-code">Pico térmico Avrami S(t) | Moho inhibido</div>
+                        </div>
+                        <span class="text-sm">❄️</span>
+                    </button>
+                </div>
+
+                <!-- Sliders Manuales -->
+                <div class="space-y-3 pt-2 border-t border-slate-800/80">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Altitud (h) / Presión (P)</span>
+                            <span class="font-mono-code font-semibold text-white"><span id="lbl-altitud">3650</span> m (<span id="lbl-presion">64.5</span> kPa)</span>
+                        </div>
+                        <input type="range" id="slider-altitud" min="0" max="4500" step="25" value="3650" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Presión atmosférica directa (P)</span>
+                            <span class="font-mono-code font-semibold text-cyan-300"><span id="lbl-presion-directa">64.5</span> kPa</span>
+                        </div>
+                        <input type="range" id="slider-presion" min="55.0" max="101.3" step="0.1" value="64.5" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Temperatura (T)</span>
+                            <span class="font-mono-code font-semibold text-amber-300"><span id="lbl-temp">15.0</span> °C</span>
+                        </div>
+                        <input type="range" id="slider-temp" min="0" max="38" step="0.5" value="15.0" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Humedad relativa (HR)</span>
+                            <span class="font-mono-code font-semibold text-emerald-300"><span id="lbl-hr">42</span> %</span>
+                        </div>
+                        <input type="range" id="slider-hr" min="15" max="98" step="1" value="42" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Condición de Conservación / Empaque:</label>
+                        <select id="select-storage" class="w-full text-xs font-medium rounded-xl border border-slate-700 p-2 bg-slate-950 text-amber-200 focus:outline-none focus:border-cyan-400">
+                            <option value="panera" selected>Panera / Bolsa de papel (Microclima real)</option>
+                            <option value="abierto">Aire abierto / Mesa (Exposición directa)</option>
+                            <option value="bolsa">Bolsa plástica cerrada (Retiene vapor)</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. MÉTODOS NUMÉRICOS Y ERROR DE TRUNCAMIENTO -->
+            <section class="panel-surface bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <span class="text-cyan-400">02.</span> Esquema Numérico (EDOs)
+                    </h2>
+                    <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                        T = 168 h
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Integrador:</label>
+                        <select id="select-method" class="w-full text-xs font-mono-code rounded-xl border border-slate-700 p-2 bg-slate-950 text-cyan-300 focus:outline-none focus:border-cyan-400">
+                            <option value="euler">Euler O(Δt)</option>
+                            <option value="heun">Heun O(Δt²)</option>
+                            <option value="rk4" selected>RK4 O(Δt⁴)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Paso (Δt):</label>
+                        <select id="select-dt" class="w-full text-xs font-mono-code rounded-xl border border-slate-700 p-2 bg-slate-950 text-white focus:outline-none focus:border-cyan-400">
+                            <option value="0.25">0.25 h (Fino)</option>
+                            <option value="0.5">0.50 h</option>
+                            <option value="1.0" selected>1.00 h (Estándar)</option>
+                            <option value="2.0">2.00 h</option>
+                            <option value="4.0">4.00 h (Grueso)</option>
+                            <option value="6.0">6.00 h (Crítico)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Métricas de Error vs Referencia Exacta RK4 -->
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-[11px]">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Error Global L₂ (Moho):</span>
+                        <span id="err-l2-val" class="font-mono-code font-bold text-emerald-400">0.0000 %</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Error Puntual |e(t)|:</span>
+                        <span id="err-abs-val" class="font-mono-code font-semibold text-slate-200">0.0000 %</span>
+                    </div>
+                    <p id="err-status-msg" class="text-[10px] text-slate-400 pt-1 border-t border-slate-800/80 leading-snug">
+                        Alta precisión numérica respecto a referencia RK4 (Δt = 0.05 h).
+                    </p>
+                </div>
+
+                <!-- Indicadores Predictivos Baranyi-Roberts -->
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] text-slate-400">Latencia Baranyi (λ)</div>
+                        <div id="val-lambda" class="font-mono-code font-bold text-amber-300 mt-0.5">-- h</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] text-slate-400">Moho Visible (15%)</div>
+                        <div id="val-t15" class="font-mono-code font-bold text-emerald-300 mt-0.5">-- h</div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- PANEL DERECHO: LIENZOS 2D Y PANEL DE ANÁLISIS (8 COLUMNAS) -->
+        <div class="lg:col-span-8 space-y-4">
+
+            <!-- CONTROLES TEMPORALES INTERACTIVOS -->
+            <section class="panel-surface bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-play-pause" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5">
+                            <span id="icon-play">▶</span> <span id="txt-play">Simular</span>
+                        </button>
+                        <select id="select-speed" class="text-xs font-mono-code rounded-xl border border-slate-700 px-2.5 py-1.5 bg-slate-950 text-slate-200">
+                            <option value="0.25">0.25x (Detalle 0–2 h)</option>
+                            <option value="1" selected>1.0x Normal</option>
+                            <option value="3">3.0x Rápido</option>
+                        </select>
+                    </div>
+
+                    <!-- Botones de Salto Rápido -->
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button onclick="jumpToHour(0)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono-code text-slate-200 transition">t=0h</button>
+                        <button onclick="jumpToHour(2)" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-mono-code text-amber-300 font-semibold transition">t=2h (Corteza)</button>
+                        <button onclick="jumpToHour(24)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono-code text-slate-200 transition">24h (1d)</button>
+                        <button onclick="jumpToHour(72)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono-code text-slate-200 transition">72h (3d)</button>
+                        <button onclick="jumpToHour(110)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono-code text-slate-200 transition">110h (4.5d)</button>
+                        <button onclick="jumpToHour(168)" class="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-[11px] font-mono-code text-cyan-300 font-semibold transition">168h (7d)</button>
+                    </div>
+                </div>
+
+                <!-- Slider Continuo (0 a 168 h) -->
+                <div>
+                    <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                        <span>Línea de tiempo continua (0 ≤ t ≤ 168 h / 7 días):</span>
+                        <span id="lbl-scrubber-step" class="font-mono-code text-cyan-300 font-semibold">t = 168.00 h (Día 7.00 / 7.00)</span>
+                    </div>
+                    <input type="range" id="time-scrubber" min="0" max="168" step="0.1" value="168" class="w-full">
+                </div>
+            </section>
+
+            <!-- LIENZOS SUPERIORES: MARRAQUETA (IZQUIERDA) Y GRÁFICA MATEMÁTICA (DERECHA) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                
+                <!-- LIENZO SUPERIOR IZQUIERDO: MARRAQUETA BOLIVIANA DE 4 CUERPOS -->
+                <div class="panel-surface xl:col-span-6 bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg flex flex-col space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                            Marraqueta Boliviana (4 Cuerpos)
+                        </h3>
+                        <span id="badge-consumo" class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                            NO APTA (MOHO VISIBLE)
+                        </span>
+                    </div>
+
+                    <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                        <canvas id="breadCanvas" class="w-full h-64 block"></canvas>
+                        
+                        <!-- HUD Superior -->
+                        <div class="absolute top-2.5 left-2.5 bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-800 text-[11px] font-mono-code">
+                            t = <span id="hud-time-h" class="text-cyan-400 font-bold">168.0</span> h
+                            <span class="text-slate-400">(<span id="hud-time-d" class="text-white font-semibold">7.00</span>d)</span>
+                        </div>
+
+                        <!-- HUD Inferior: Estado textural y microbiológico -->
+                        <div id="hud-diagnosis" class="absolute bottom-2.5 left-2.5 right-2.5 bg-rose-950/90 backdrop-blur-md text-rose-200 px-2.5 py-1.5 rounded-lg border border-rose-500/40 text-[11px] font-medium text-center">
+                            Colonización fúngica visible en hendiduras y lóbulos
+                        </div>
+                    </div>
+
+                    <!-- Indicadores Numéricos Instantáneos de las 5 EDOs -->
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+                            <div class="text-[10px] text-slate-400">Corteza <span class="math-inline">a<sub>w,c</sub></span></div>
+                            <div id="stat-awc" class="font-mono-code font-bold text-sm text-sky-400">0.440</div>
+                            <div id="stat-crust-tag" class="text-[10px] text-amber-300 truncate">Seca / Agrietada</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+                            <div class="text-[10px] text-slate-400">Avrami <span class="math-inline">S(t)</span></div>
+                            <div id="stat-retro" class="font-mono-code font-bold text-sm text-orange-400">92.4%</div>
+                            <div class="text-[10px] text-slate-400 truncate">Miga <span class="math-inline">a<sub>w,m</sub></span>: <span id="stat-awm" class="text-slate-200">0.89</span></div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+                            <div class="text-[10px] text-slate-400">Moho <span class="math-inline">M(t)</span></div>
+                            <div id="stat-moho" class="font-mono-code font-bold text-sm text-emerald-400">68.5%</div>
+                            <div class="text-[10px] text-slate-400 truncate"><span class="math-inline">q(t)</span>: <span id="stat-q" class="text-slate-200">12.4</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Resumen de Hitos Verificados del Departamento Seleccionado -->
+                    <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800/90 grid grid-cols-3 gap-2 text-center text-[10px]">
+                        <div>
+                            <div class="text-slate-400">Corteza (t=2h)</div>
+                            <div id="hito-2h" class="font-mono-code font-semibold text-amber-300 mt-0.5">aw_c ≈ 0.61</div>
+                        </div>
+                        <div class="border-x border-slate-800">
+                            <div class="text-slate-400">Moho Visible (>15%)</div>
+                            <div id="hito-visible" class="font-mono-code font-semibold text-emerald-300 mt-0.5">~102 h (4.3d)</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Cobertura Día 7</div>
+                            <div id="hito-7d" class="font-mono-code font-semibold text-cyan-300 mt-0.5">~72.4%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIENZO SUPERIOR DERECHO: GRÁFICA MATEMÁTICA DE LAS 5 EDOs -->
+                <div class="panel-surface xl:col-span-6 bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg flex flex-col space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                            Evolución Temporal (0 – 168 h / 7 Días)
+                        </h3>
+                        <span class="text-[10px] font-mono-code text-slate-400">
+                            Clic o arrastre en la gráfica para mover t
+                        </span>
+                    </div>
+
+                    <div class="plot-surface relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 h-64 xl:h-80">
+                        <canvas id="plotCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+                    </div>
+
+                    <!-- Leyenda de Curvas y Comparación Numérica -->
+                    <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-1 rounded bg-emerald-400 inline-block"></span>
+                            <span class="text-slate-300 truncate">Moho M(t) [<span id="legend-method-name" class="text-emerald-300 font-mono-code">RK4</span>]</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-300/70 inline-block"></span>
+                            <span class="text-slate-400 truncate">Referencia RK4 (Δt = 0.05 h)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-1 rounded bg-orange-500 inline-block"></span>
+                            <span class="text-slate-300 truncate">Avrami S(t) (dureza)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-1 rounded bg-sky-400 inline-block"></span>
+                            <span class="text-slate-300 truncate">Corteza a<sub>w,c</sub>(t) (%)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <section class="method-comparison" aria-label="Comparación en el tiempo actual">
+                    <div class="method-comparison-heading">
+                        <strong>Comparación de M(t)</strong>
+                        <span>t = <span id="comparison-time">168.0</span> h</span>
+                    </div>
+                    <div class="comparison-grid">
+                        <span class="comparison-column-heading">Método</span>
+                        <span class="comparison-column-heading">M(t)</span>
+                        <span class="comparison-column-heading">|e| (p.p.)</span>
+                        <span>Euler</span>
+                        <span id="comparison-euler" class="comparison-value">--</span>
+                        <span id="comparison-euler-error" class="comparison-value">--</span>
+                        <span>Heun</span>
+                        <span id="comparison-heun" class="comparison-value">--</span>
+                        <span id="comparison-heun-error" class="comparison-value">--</span>
+                        <span>RK4</span>
+                        <span id="comparison-rk4" class="comparison-value">--</span>
+                        <span id="comparison-rk4-error" class="comparison-value">--</span>
+                        <span class="comparison-reference">RK4 fino</span>
+                        <span id="comparison-reference" class="comparison-value comparison-reference">--</span>
+                        <span class="comparison-value comparison-reference">—</span>
+                        <span class="comparison-reference">M analítica*</span>
+                        <span id="comparison-analytic" class="comparison-value comparison-reference">--</span>
+                        <span class="comparison-value comparison-reference">—</span>
+                    </div>
+                    <p class="comparison-footnote">
+                        Euler, Heun y RK4 usan Δt = <span id="comparison-dt">1.0</span> h; los errores se comparan con RK4 fino
+                        (Δt = 0.05 h). *La fórmula analítica usa q(t) de esa misma referencia.
+                    </p>
+                    <div class="continuous-model">
+                        <strong>Solución analítica de M(t), condicionada a q(t):</strong>
+                        <span class="continuous-model-equation">
+                            M(t) = M<sub>0</sub>(1 + q(t)) / [M<sub>0</sub>(1 + q(t)) + (1 − M<sub>0</sub>)(1 + q<sub>0</sub>)]
+                        </span>
+                        Se obtiene al combinar las EDO de q y M: dM/dt = [q/(1 + q)] × μ<sub>max</sub> × (1 − M) × M
+                        y dq/dt = μ<sub>max</sub> × q. El valor mostrado arriba calcula M con esta fórmula y el q(t)
+                        de RK4 fino. Por eso es analítico respecto a q, pero no una solución exacta independiente
+                        de todo el sistema acoplado.
+                    </div>
+                </section>
+                <aside class="method-guide" aria-label="Cómo funcionan los métodos numéricos">
+                    <strong class="method-guide-title">¿Cómo calcula cada método el siguiente paso?</strong>
+                    <div class="method-guide-list">
+                        <div><strong>Euler · O(Δt):</strong> usa la pendiente al inicio del paso; es sencillo, pero menos preciso.</div>
+                        <div><strong>Heun · O(Δt²):</strong> promedia la pendiente inicial y la estimada al final para corregir el paso.</div>
+                        <div><strong>RK4 · O(Δt⁴):</strong> combina cuatro pendientes dentro del paso y suele ser más preciso con el mismo Δt.</div>
+                    </div>
+                    <p class="method-guide-note">Al reducir Δt se hacen más pasos y normalmente mejora la aproximación.</p>
+                </aside>
+            </div>
+
+            <!-- PANEL INFERIOR: PESTAÑAS DE TABLA NUMÉRICA Y MODELO MATEMÁTICO -->
+            <section class="panel-surface bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <button id="btab-btn-table" onclick="switchBottomTab('table')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500 text-slate-950 shadow transition">
+                            Tabla de iteraciones (tₙ, yₙ)
+                        </button>
+                        <button id="btab-btn-math" onclick="switchBottomTab('math')" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+                            Sistema de 5 EDOs y Fundamento
+                        </button>
+                    </div>
+                    <button onclick="downloadCSV()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono-code text-cyan-300 transition">
+                        ⬇ Exportar CSV
+                    </button>
+                </div>
+
+                <!-- Vista 1: Tabla de Iteraciones -->
+                <div id="btab-view-table" class="max-h-60 overflow-x-auto overflow-y-auto rounded-xl border border-slate-800 bg-slate-950">
+                    <table class="iteration-table w-full text-left border-collapse font-mono-code text-[11px]">
+                        <thead class="bg-slate-900 text-slate-400 sticky top-0 border-b border-slate-800">
+                            <tr>
+                                <th class="p-2">tₙ (h)</th>
+                                <th class="p-2">a<sub>w,c</sub> elegido</th>
+                                <th class="p-2">a<sub>w,m</sub> elegido</th>
+                                <th class="p-2">Avrami S(t)</th>
+                                <th class="p-2">Estado q(t)</th>
+                                <th class="p-2">M Euler (%)</th>
+                                <th class="p-2">|e Euler| (%)</th>
+                                <th class="p-2">M Heun (%)</th>
+                                <th class="p-2">|e Heun| (%)</th>
+                                <th class="p-2">M RK4 (%)</th>
+                                <th class="p-2">|e RK4| (%)</th>
+                                <th class="p-2">Ref. RK4 fino (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+                <p class="table-explainer">
+                    Euler, Heun y RK4 usan el mismo Δt seleccionado; cada |e| es la diferencia frente a RK4 fino (Δt = 0.05 h).
+                    Las variables de humedad, retrogradación y adaptación corresponden al método elegido.
+                </p>
+
+                <!-- Vista 2: Modelo Matemático -->
+                <div id="btab-view-math" class="hidden text-xs">
+                    <div class="math-intro">
+                        El sistema acopla cinco variables de estado:
+                        <span class="math-inline">y = [a<sub>w,c</sub>, a<sub>w,m</sub>, S, q, M]<sup>T</sup></span>.
+                        Los subíndices <i>c</i> y <i>m</i> distinguen corteza y miga.
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 math-grid">
+                        <div class="equation-card p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                            <div class="equation-title font-bold text-sky-400">1–2. Humedad y transferencia de masa</div>
+                            <div class="math-equation font-mono-code text-[11px] bg-slate-900 p-2 rounded text-slate-200 border border-slate-800">
+                                d a<sub>w,c</sub>/dt = k<sub>evap</sub>(P) × (HR<sub>ef</sub>/100 − a<sub>w,c</sub>) + 0.018 × (a<sub>w,m</sub> − a<sub>w,c</sub>)<br>
+                                d a<sub>w,m</sub>/dt = −k<sub>diff</sub>(P, a<sub>w,c</sub>) × (a<sub>w,m</sub> − a<sub>w,c</sub>)
+                            </div>
+                            <p class="math-explanation text-slate-400 leading-relaxed">
+                                En el cálculo, k<sub>evap</sub> = 0.45 × (101.325/P) × f<sub>alm</sub> y
+                                k<sub>diff</sub> = 0.00065 × (101.325/P) × f<sub>case</sub> × f<sub>alm</sub>.
+                                f<sub>case</sub> vale 0.25 si a<sub>w,c</sub> &lt; 0.72; si no, vale 0.85.
+                                El factor de almacenamiento es 0.12 para bolsa, 0.65 para panera y 1 para aire abierto.
+                                En bolsa cerrada, HR<sub>ef</sub> = max(HR, 90%). La menor presión acelera el intercambio de humedad.
+                            </p>
+                        </div>
+
+                        <div class="equation-card p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                            <div class="equation-title font-bold text-orange-400">3. Retrogradación del almidón · Avrami</div>
+                            <div class="math-equation font-mono-code text-[11px] bg-slate-900 p-2 rounded text-slate-200 border border-slate-800">
+                                dS/dt = k<sub>Avrami</sub>(T) × (1 − S)<br>
+                                k<sub>Avrami</sub>(T) = 0.012 + 0.038 × exp(−((T − 4)/7.5)<sup>2</sup>)
+                            </div>
+                            <p class="math-explanation text-slate-400 leading-relaxed">
+                                S representa el avance de la retrogradación, asociada al endurecimiento del pan.
+                                La tasa alcanza su máximo cerca de 4 °C; con la parametrización del modelo,
+                                a las 168 h se supera el 99% de avance.
+                            </p>
+                        </div>
+
+                        <div class="equation-card p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                            <div class="equation-title font-bold text-amber-400">4. Adaptación microbiana · modelo cardinal</div>
+                            <div class="math-equation font-mono-code text-[11px] bg-slate-900 p-2 rounded text-slate-200 border border-slate-800">
+                                dq/dt = μ<sub>max</sub>(T, a<sub>w,núcleo</sub>) × q<br>
+                                μ<sub>max</sub> = 0.165 × γ(T) × ρ(a<sub>w,núcleo</sub>)<br>
+                                a<sub>w,núcleo</sub> = 0.92 × a<sub>w,m</sub> + 0.08 × a<sub>w,c</sub>
+                            </div>
+                            <p class="math-explanation text-slate-400 leading-relaxed">
+                                γ(T) representa la respuesta a la temperatura (T<sub>mín</sub> = −3 °C,
+                                T<sub>ópt</sub> = 26 °C, T<sub>máx</sub> = 38 °C) y ρ representa la respuesta
+                                a la actividad de agua (a<sub>w,mín</sub> = 0.75; a<sub>w,ópt</sub> = 0.97).
+                            </p>
+                        </div>
+
+                        <div class="equation-card p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                            <div class="equation-title font-bold text-emerald-400">5. Crecimiento de biomasa · Baranyi–Roberts</div>
+                            <div class="math-equation font-mono-code text-[11px] bg-slate-900 p-2 rounded text-slate-200 border border-slate-800">
+                                dM/dt = (q/(1 + q)) × μ<sub>max</sub>(T, a<sub>w,núcleo</sub>) × (1 − M) × M
+                            </div>
+                            <p class="math-explanation text-slate-400 leading-relaxed">
+                                Condición inicial:
+                                <span class="math-inline">y(0) = [0.80, 0.96, 0.02, 0.065, 0.012]<sup>T</sup></span>.
+                                El sistema se integra con Euler explícito, Heun RK2 o RK4 clásico.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // ============================================================================
+        // 1. REGIONES PREDEFINIDAS DE BOLIVIA Y PARÁMETROS INICIALES
+        // ============================================================================
+        function calcBarometricPressure(h) {
+            return Number((101.325 * Math.pow(1 - 2.25577e-5 * h, 5.25588)).toFixed(1));
+        }
+
+        const CITIES = {
+            lapaz:      { name: "La Paz / El Alto",         alt: 3650, P: 64.5, T: 15.0, HR: 42 },
+            santacruz:  { name: "Santa Cruz de la Sierra", alt: 416,  P: 96.4, T: 30.0, HR: 82 },
+            cochabamba: { name: "Cochabamba",              alt: 2570, P: 74.8, T: 22.0, HR: 55 },
+            beni:       { name: "Trinidad / Beni",         alt: 155,  P: 99.5, T: 31.0, HR: 85 },
+            tarija:     { name: "Tarija",                  alt: 1854, P: 81.2, T: 24.0, HR: 58 },
+            sucre:      { name: "Sucre",                   alt: 2790, P: 72.6, T: 19.0, HR: 50 },
+            oruro:      { name: "Oruro",                   alt: 3735, P: 63.8, T: 13.0, HR: 38 },
+            potosi:     { name: "Potosí",                  alt: 4067, P: 58.5, T: 11.0, HR: 35 },
+            nevera:     { name: "Refrigerador Doméstico",  alt: 3650, P: 64.5, T: 4.0,  HR: 85 }
+        };
+
+        // Al cargar muestra por defecto La Paz / El Alto en t = 168 h (7 días)
+        const state = {
+            cityName: "La Paz / El Alto",
+            altitud: 3650,
+            presion: 64.5,
+            temp: 15.0,
+            hr: 42,
+            storage: 'panera', // 'panera' | 'abierto' | 'bolsa'
+            method: 'rk4',     // 'euler' | 'heun' | 'rk4'
+            dt: 1.0,
+            tmax: 168,         // 7 días = 168 horas
+            currentTime: 168,  // Inicia en t = 168 h para comprobar colonización fúngica en La Paz
+            isPlaying: false,
+            speed: 1.0,
+            simData: [],
+            eulerData: [],
+            heunData: [],
+            rk4Data: [],
+            refData: [],
+            moldColonies: []
+        };
+
+        // Generador determinista de colonias de moho (brotan desde las hendiduras hacia los lóbulos)
+        function generateMoldColonies() {
+            state.moldColonies = [];
+            let seed = 1994; // Año de publicación Baranyi & Roberts
+            const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+            for (let i = 0; i < 95; i++) {
+                const inCrease = i < 48;
+                let nx, ny;
+                if (inCrease) {
+                    if (rand() > 0.35) {
+                        nx = (rand() * 2 - 1) * 0.78;
+                        ny = (rand() * 2 - 1) * 0.15; // Greña horizontal central
+                    } else {
+                        nx = (rand() * 2 - 1) * 0.13; // Hendidura vertical central
+                        ny = (rand() * 2 - 1) * 0.72;
+                    }
+                } else {
+                    const angle = rand() * Math.PI * 2;
+                    const rad = 0.22 + Math.sqrt(rand()) * 0.64;
+                    nx = Math.cos(angle) * rad;
+                    ny = Math.sin(angle) * rad;
+                }
+
+                state.moldColonies.push({
+                    nx,
+                    ny,
+                    appearAt: 6 + (i / 95) * 86, // Visibles gradualmente desde M = 6% hasta 92%
+                    maxRadius: 5.5 + rand() * 14.0,
+                    species: rand() > 0.30 ? 'penicillium' : 'rhizopus',
+                    hyphae: Array.from({ length: 8 }, () => ({
+                        a: rand() * Math.PI * 2,
+                        l: 0.65 + rand() * 0.85
+                    }))
+                });
+            }
+        }
+
+        // ============================================================================
+        // 2. SISTEMA DE 5 EDOs ACOPLADAS (BARANYI-ROBERTS, ROSSO, FICK Y AVRAMI)
+        // Vector de estado: y = [a_wc, a_wm, S, q, M]
+        // ============================================================================
+        function cardinalGammaT(T) {
+            const Tmin = -3.0, Topt = 26.0, Tmax = 38.0;
+            if (T <= Tmin || T >= Tmax) return 0;
+            const num = (T - Tmax) * Math.pow(T - Tmin, 2);
+            const den = (Topt - Tmin) * ((Topt - Tmin) * (T - Topt) - (Topt - Tmax) * (Topt + Tmin - 2 * T));
+            return Math.max(0, num / den);
+        }
+
+        function cardinalRhoAw(aw) {
+            const awMin = 0.75, awOpt = 0.97, awMax = 1.00;
+            if (aw <= awMin) return 0;
+            if (aw >= awOpt) return 1;
+            const num = (aw - awMax) * Math.pow(aw - awMin, 2);
+            const den = (awOpt - awMin) * ((awOpt - awMin) * (aw - awOpt) - (awOpt - awMax) * (awOpt + awMin - 2 * aw));
+            return Math.max(0, num / den);
+        }
+
+        function computeMuMax(T, a_wnucleo) {
+            const mu_opt = 0.165; // [h^-1] tasa intrínseca de Penicillium/Rhizopus en miga de pan sin conservantes
+            return mu_opt * cardinalGammaT(T) * cardinalRhoAw(a_wnucleo);
+        }
+
+        function computeDerivatives(t, y, p) {
+            const [a_wc, a_wm, S, q, M] = y;
+            const { T, HR, P, storage } = p;
+            const P_safe = Math.max(45.0, P);
+
+            // Factor de barrera según empaque/almacenamiento
+            const storageFactor = storage === 'bolsa' ? 0.12 : (storage === 'panera' ? 0.65 : 1.0);
+            const effectiveHR = storage === 'bolsa' ? Math.max(HR, 90) : HR;
+
+            // 1. Actividad de agua en la corteza a_wc(t) [Segunda Ley de Fick + Chapman-Enskog]
+            const k_evap = 0.45 * (101.325 / P_safe) * storageFactor;
+            const aw_eq = effectiveHR / 100.0;
+            const da_wc_dt = k_evap * (aw_eq - a_wc) + 0.018 * (a_wm - a_wc);
+
+            // 2. Actividad de agua en la miga interna a_wm(t) con efecto Case Hardening
+            // La corteza seca forma una barrera aislante que retiene la humedad de la miga interna
+            const caseHardeningFactor = a_wc < 0.72 ? 0.25 : 0.85;
+            const k_diff = 0.00065 * (101.325 / P_safe) * caseHardeningFactor * storageFactor;
+            const da_wm_dt = -k_diff * (a_wm - a_wc);
+
+            // 3. Retrogradación del almidón S(t) [Cinética de Avrami con anomalía térmica en 4 °C]
+            const k_avrami = 0.012 + 0.038 * Math.exp(-Math.pow((T - 4.0) / 7.5, 2));
+            const dS_dt = k_avrami * (1.0 - S);
+
+            // 4. Estado fisiológico de adaptación de esporas q(t) [Baranyi & Roberts, 1994]
+            // El hongo germina en el núcleo interno de la miga y hendiduras protegidas (92% miga, 8% corteza)
+            const a_wnucleo = 0.92 * a_wm + 0.08 * a_wc;
+            const mu_max = computeMuMax(T, a_wnucleo);
+            const dq_dt = mu_max * q;
+
+            // 5. Biomasa fúngica normalizada M(t) ∈ [0, 1] [Baranyi & Roberts, 1994]
+            const M_clamped = Math.max(0, Math.min(1, M));
+            const dM_dt = (q / (1.0 + q)) * mu_max * (1.0 - M_clamped) * M_clamped;
+
+            return [da_wc_dt, da_wm_dt, dS_dt, dq_dt, dM_dt];
+        }
+
+        function packagePoint(t, y) {
+            const [a_wc, a_wm, S, q, M] = y;
+            const a_wnucleo = 0.92 * a_wm + 0.08 * a_wc;
+            return {
+                t,
+                a_wc,
+                a_wm,
+                a_wmicro: a_wnucleo,
+                S,
+                q,
+                M,
+                S_pct: Math.max(0, Math.min(100, S * 100)),
+                M_pct: Math.max(0, Math.min(100, M * 100)),
+                awc_pct: Math.max(0, Math.min(100, a_wc * 100))
+            };
+        }
+
+        // ============================================================================
+        // 3. SOLUCIONADORES NUMÉRICOS (EULER, HEUN RK2, RUNGE-KUTTA 4)
+        // ============================================================================
+        function integrateSystem(method, dt, tmax, params) {
+            // Condiciones iniciales calibradas y verificadas:
+            // a_wc(0)=0.80, a_wm(0)=0.96, S(0)=0.02, q(0)=0.065, M(0)=0.012
+            let y = [0.80, 0.96, 0.02, 0.065, 0.012];
+            let t = 0;
+            const trajectory = [packagePoint(0, y)];
+            const steps = Math.round(tmax / dt);
+
+            for (let i = 0; i < steps; i++) {
+                if (method === 'euler') {
+                    const k1 = computeDerivatives(t, y, params);
+                    y = y.map((val, idx) => val + dt * k1[idx]);
+                } else if (method === 'heun') {
+                    const k1 = computeDerivatives(t, y, params);
+                    const y_pred = y.map((val, idx) => val + dt * k1[idx]);
+                    const k2 = computeDerivatives(t + dt, y_pred, params);
+                    y = y.map((val, idx) => val + (dt / 2) * (k1[idx] + k2[idx]));
+                } else if (method === 'rk4') {
+                    const k1 = computeDerivatives(t, y, params);
+                    const y2 = y.map((val, idx) => val + 0.5 * dt * k1[idx]);
+                    const k2 = computeDerivatives(t + 0.5 * dt, y2, params);
+                    const y3 = y.map((val, idx) => val + 0.5 * dt * k2[idx]);
+                    const k3 = computeDerivatives(t + 0.5 * dt, y3, params);
+                    const y4 = y.map((val, idx) => val + dt * k3[idx]);
+                    const k4 = computeDerivatives(t + dt, y4, params);
+                    y = y.map((val, idx) => val + (dt / 6) * (k1[idx] + 2 * k2[idx] + 2 * k3[idx] + k4[idx]));
+                }
+
+                // Acotamiento físico para evitar divergencia numérica en pasos muy grandes
+                y[0] = Math.max(0.15, Math.min(0.99, y[0]));
+                y[1] = Math.max(0.25, Math.min(0.99, y[1]));
+                y[2] = Math.max(0.0, Math.min(1.0, y[2]));
+                y[3] = Math.max(1e-6, Math.min(1e12, y[3]));
+                y[4] = Math.max(0.0, Math.min(1.0, y[4]));
+
+                t = Number((t + dt).toFixed(4));
+                trajectory.push(packagePoint(t, y));
+            }
+            return trajectory;
+        }
+
+        function sampleTrajectory(traj, tQuery) {
+            if (!traj.length) return null;
+            if (tQuery <= 0) return traj[0];
+            if (tQuery >= traj[traj.length - 1].t) return traj[traj.length - 1];
+
+            const dt = traj[1].t - traj[0].t;
+            const idx = Math.floor(tQuery / dt);
+            const nextIdx = Math.min(traj.length - 1, idx + 1);
+            const alpha = (tQuery - traj[idx].t) / dt;
+
+            const a = traj[idx];
+            const b = traj[nextIdx];
+            const lerp = (v1, v2) => v1 + (v2 - v1) * alpha;
+
+            return {
+                t: tQuery,
+                a_wc: lerp(a.a_wc, b.a_wc),
+                a_wm: lerp(a.a_wm, b.a_wm),
+                a_wmicro: lerp(a.a_wmicro, b.a_wmicro),
+                S: lerp(a.S, b.S),
+                q: lerp(a.q, b.q),
+                M: lerp(a.M, b.M),
+                S_pct: lerp(a.S_pct, b.S_pct),
+                M_pct: lerp(a.M_pct, b.M_pct),
+                awc_pct: lerp(a.awc_pct, b.awc_pct)
+            };
+        }
+
+        function solveSimulation() {
+            const params = {
+                T: state.temp,
+                HR: state.hr,
+                P: state.presion,
+                storage: state.storage
+            };
+
+            state.simData = integrateSystem(state.method, state.dt, state.tmax, params);
+            state.eulerData = state.method === 'euler'
+                ? state.simData
+                : integrateSystem('euler', state.dt, state.tmax, params);
+            state.heunData = state.method === 'heun'
+                ? state.simData
+                : integrateSystem('heun', state.dt, state.tmax, params);
+            state.rk4Data = state.method === 'rk4'
+                ? state.simData
+                : integrateSystem('rk4', state.dt, state.tmax, params);
+            state.refData = integrateSystem('rk4', 0.05, state.tmax, params);
+
+            // Cálculo del Error Global L2 en M(t) (%)
+            let sumSqErr = 0;
+            state.simData.forEach(pt => {
+                const ref = sampleTrajectory(state.refData, pt.t);
+                const diff = pt.M_pct - ref.M_pct;
+                sumSqErr += diff * diff;
+            });
+            const errorL2 = Math.sqrt(sumSqErr / state.simData.length);
+
+            const l2Badge = document.getElementById('err-l2-val');
+            const statusMsg = document.getElementById('err-status-msg');
+            l2Badge.textContent = `${errorL2.toFixed(4)} %`;
+
+            if (errorL2 > 4.0) {
+                l2Badge.className = "font-mono-code font-bold text-rose-400";
+                statusMsg.textContent = "⚠️ Error de truncamiento alto en la fase exponencial. Reduce Δt o cambia a RK4.";
+            } else if (errorL2 > 0.8) {
+                l2Badge.className = "font-mono-code font-bold text-amber-400";
+                statusMsg.textContent = "Desviación moderada respecto a RK4 fino (Δt = 0.05 h).";
+            } else {
+                l2Badge.className = "font-mono-code font-bold text-emerald-400";
+                statusMsg.textContent = "Alta precisión numérica respecto a referencia RK4 (Δt = 0.05 h).";
+            }
+
+            // Cálculo de latencia Baranyi lambda = ln(1 + 1/q0) / mu_max inicial
+            const mu0 = computeMuMax(state.temp, 0.92 * 0.96 + 0.08 * 0.80);
+            const lambdaHours = mu0 > 1e-5 ? Math.log(1 + 1 / 0.065) / mu0 : Infinity;
+            document.getElementById('val-lambda').textContent = isFinite(lambdaHours)
+                ? `${lambdaHours.toFixed(1)} h (${(lambdaHours / 24).toFixed(1)}d)`
+                : "Inhibido (∞)";
+
+            // Estimación del tiempo en que M(t) alcanza el umbral visible (15%)
+            let t15 = null;
+            for (let i = 1; i < state.refData.length; i++) {
+                if (t15 === null && state.refData[i].M_pct >= 15.0) {
+                    const p0 = state.refData[i - 1];
+                    const p1 = state.refData[i];
+                    const frac = (15.0 - p0.M_pct) / Math.max(1e-6, p1.M_pct - p0.M_pct);
+                    t15 = p0.t + frac * (p1.t - p0.t);
+                    break;
+                }
+            }
+            document.getElementById('val-t15').textContent = t15 !== null
+                ? `${t15.toFixed(1)} h (${(t15 / 24).toFixed(1)}d)`
+                : "> 168 h (> 7d)";
+
+            // Actualizar tarjeta de hitos verificados del departamento
+            const pt2h = sampleTrajectory(state.refData, 2.0);
+            const pt168h = state.refData[state.refData.length - 1];
+            if (pt2h) {
+                const desc2h = pt2h.a_wc > 0.85 ? 'Gomosa' : (pt2h.a_wc < 0.70 ? 'Reseca' : 'Crujiente');
+                document.getElementById('hito-2h').textContent = `aw_c=${pt2h.a_wc.toFixed(2)} (${desc2h})`;
+            }
+            document.getElementById('hito-visible').textContent = t15 !== null
+                ? `${t15.toFixed(0)} h (Día ${(t15 / 24).toFixed(1)})`
+                : "Inhibido (>7d)";
+            if (pt168h) {
+                document.getElementById('hito-7d').textContent = `${pt168h.M_pct.toFixed(1)}% moho`;
+            }
+
+            const methodLabels = { euler: 'Euler', heun: 'Heun (RK2)', rk4: 'RK4' };
+            document.getElementById('header-method-badge').textContent = `${methodLabels[state.method]} | Δt = ${state.dt} h`;
+            document.getElementById('legend-method-name').textContent = `${methodLabels[state.method]} (Δt=${state.dt}h)`;
+
+            renderTable();
+            updateFrame();
+        }
+
+        // ============================================================================
+        // 4. GRÁFICA MATEMÁTICA INTERACTIVA EN CANVAS 2D NATIVO (0 - 168 HORAS)
+        // ============================================================================
+        const plotCanvas = document.getElementById('plotCanvas');
+        const pCtx = plotCanvas.getContext('2d');
+
+        function renderPlotCanvas() {
+            const rect = plotCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            plotCanvas.width = rect.width * dpr;
+            plotCanvas.height = rect.height * dpr;
+            pCtx.save();
+            pCtx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            const pad = { top: 18, right: 16, bottom: 38, left: 40 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            pCtx.clearRect(0, 0, W, H);
+
+            // Rejilla horizontal (0% a 100%)
+            pCtx.strokeStyle = '#1e293b';
+            pCtx.lineWidth = 1;
+            pCtx.font = '10px JetBrains Mono';
+            pCtx.fillStyle = '#64748b';
+            pCtx.textAlign = 'right';
+
+            for (let pct = 0; pct <= 100; pct += 25) {
+                const y = pad.top + plotH - (pct / 100) * plotH;
+                pCtx.beginPath();
+                pCtx.moveTo(pad.left, y);
+                pCtx.lineTo(pad.left + plotW, y);
+                pCtx.stroke();
+                pCtx.fillText(`${pct}%`, pad.left - 6, y + 3);
+            }
+
+            // Línea horizontal punteada de umbral visible de moho (15%)
+            const y15 = pad.top + plotH - (15 / 100) * plotH;
+            pCtx.save();
+            pCtx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+            pCtx.setLineDash([4, 4]);
+            pCtx.lineWidth = 1.2;
+            pCtx.beginPath();
+            pCtx.moveTo(pad.left, y15);
+            pCtx.lineTo(pad.left + plotW, y15);
+            pCtx.stroke();
+            pCtx.fillStyle = '#fb7185';
+            pCtx.textAlign = 'left';
+            pCtx.fillText('Umbral visible 15%', pad.left + 6, y15 - 4);
+            pCtx.restore();
+
+            // Rejilla vertical cada 24 horas (7 días: 0h a 168h)
+            pCtx.textAlign = 'center';
+            for (let day = 0; day <= 7; day++) {
+                const hr = day * 24;
+                const x = pad.left + (hr / state.tmax) * plotW;
+                pCtx.strokeStyle = '#1e293b';
+                pCtx.beginPath();
+                pCtx.moveTo(x, pad.top);
+                pCtx.lineTo(x, pad.top + plotH);
+                pCtx.stroke();
+                pCtx.fillStyle = '#94a3b8';
+                pCtx.fillText(`${hr}h`, x, H - 18);
+                pCtx.fillStyle = '#38bdf8';
+                pCtx.fillText(`${day}d`, x, H - 6);
+            }
+
+            const drawCurve = (data, getVal, color, width, dashed, showNodes) => {
+                if (!data.length) return;
+                pCtx.save();
+                pCtx.strokeStyle = color;
+                pCtx.lineWidth = width;
+                if (dashed) pCtx.setLineDash([4, 4]);
+
+                pCtx.beginPath();
+                data.forEach((pt, idx) => {
+                    const x = pad.left + (pt.t / state.tmax) * plotW;
+                    const y = pad.top + plotH - (getVal(pt) / 100) * plotH;
+                    if (idx === 0) pCtx.moveTo(x, y);
+                    else pCtx.lineTo(x, y);
+                });
+                pCtx.stroke();
+
+                if (showNodes && state.dt >= 2.0) {
+                    pCtx.setLineDash([]);
+                    pCtx.fillStyle = color;
+                    data.forEach(pt => {
+                        const x = pad.left + (pt.t / state.tmax) * plotW;
+                        const y = pad.top + plotH - (getVal(pt) / 100) * plotH;
+                        pCtx.beginPath();
+                        pCtx.arc(x, y, 2.8, 0, Math.PI * 2);
+                        pCtx.fill();
+                    });
+                }
+                pCtx.restore();
+            };
+
+            // 1. Solución de Referencia RK4 de Moho M_ref(t) (punteada)
+            drawCurve(state.refData, p => p.M_pct, 'rgba(110, 231, 183, 0.7)', 1.8, true, false);
+
+            // 2. Curvas del Método Numérico Seleccionado
+            drawCurve(state.simData, p => p.awc_pct, '#38bdf8', 1.8, false, false);
+            drawCurve(state.simData, p => p.S_pct, '#f97316', 2.0, false, false);
+            drawCurve(state.simData, p => p.M_pct, '#34d399', 2.6, false, true);
+
+            // Marcador vertical de tiempo actual t
+            const curX = pad.left + (state.currentTime / state.tmax) * plotW;
+            pCtx.strokeStyle = '#f8fafc';
+            pCtx.lineWidth = 1.5;
+            pCtx.beginPath();
+            pCtx.moveTo(curX, pad.top);
+            pCtx.lineTo(curX, pad.top + plotH);
+            pCtx.stroke();
+
+            // Punto resaltado en M(t) actual
+            const curPt = sampleTrajectory(state.simData, state.currentTime);
+            if (curPt) {
+                const curY = pad.top + plotH - (curPt.M_pct / 100) * plotH;
+                pCtx.fillStyle = '#34d399';
+                pCtx.beginPath();
+                pCtx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.strokeStyle = '#0f172a';
+                pCtx.lineWidth = 1.5;
+                pCtx.stroke();
+            }
+
+            pCtx.restore();
+        }
+
+        // Permitir clic o arrastre directo sobre la gráfica para inspeccionar t
+        let isDraggingPlot = false;
+        function updateTimeFromPlotEvent(e) {
+            const rect = plotCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const relX = clientX - rect.left;
+            const padLeft = 40;
+            const plotW = rect.width - padLeft - 16;
+            const ratio = Math.max(0, Math.min(1, (relX - padLeft) / plotW));
+            jumpToHour(Number((ratio * state.tmax).toFixed(1)));
+        }
+
+        plotCanvas.addEventListener('mousedown', e => { isDraggingPlot = true; updateTimeFromPlotEvent(e); });
+        window.addEventListener('mousemove', e => { if (isDraggingPlot) updateTimeFromPlotEvent(e); });
+        window.addEventListener('mouseup', () => { isDraggingPlot = false; });
+        plotCanvas.addEventListener('touchstart', e => { isDraggingPlot = true; updateTimeFromPlotEvent(e); }, { passive: true });
+        plotCanvas.addEventListener('touchmove', e => { if (isDraggingPlot) updateTimeFromPlotEvent(e); }, { passive: true });
+        plotCanvas.addEventListener('touchend', () => { isDraggingPlot = false; });
+
+        // ============================================================================
+        // 5. ANIMACIÓN REALISTA DE MARRAQUETA BOLIVIANA DE 4 CUERPOS EN CANVAS 2D
+        // ============================================================================
+        const breadCanvas = document.getElementById('breadCanvas');
+        const bCtx = breadCanvas.getContext('2d');
+
+        function renderBreadCanvas(m) {
+            const rect = breadCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            breadCanvas.width = rect.width * dpr;
+            breadCanvas.height = rect.height * dpr;
+            bCtx.save();
+            bCtx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            bCtx.clearRect(0, 0, W, H);
+
+            // Fondo ambiental reactivo a temperatura
+            const bgGrad = bCtx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.65);
+            if (state.temp >= 28) {
+                bgGrad.addColorStop(0, '#2b1912');
+            } else if (state.temp <= 6) {
+                bgGrad.addColorStop(0, '#0c243c');
+            } else {
+                bgGrad.addColorStop(0, '#162033');
+            }
+            bgGrad.addColorStop(1, '#060913');
+            bCtx.fillStyle = bgGrad;
+            bCtx.fillRect(0, 0, W, H);
+
+            // Etiqueta superior derecha
+            bCtx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+            bCtx.font = '10px JetBrains Mono';
+            bCtx.textAlign = 'right';
+            bCtx.fillText(`${state.cityName} | ${state.presion.toFixed(1)} kPa | ${state.temp.toFixed(1)}°C`, W - 10, 18);
+
+            const cx = W / 2;
+            const cy = H / 2 + 6;
+
+            // Factores físicos de deformación y textura
+            const gummyFactor = m.a_wc > 0.83 ? Math.min(1, (m.a_wc - 0.83) / 0.08) : 0;
+            const dryFactor = m.a_wc < 0.72 ? Math.min(1, (0.72 - m.a_wc) / 0.25) : 0;
+            const staleFactor = m.S; // Retrogradación [0, 1]
+
+            const scaleX = 1 + gummyFactor * 0.04 - dryFactor * 0.04 - staleFactor * 0.02;
+            const scaleY = 1 - gummyFactor * 0.08 - dryFactor * 0.03 - staleFactor * 0.03;
+
+            const mw = Math.min(265, W * 0.68) * scaleX;
+            const mh = 124 * scaleY;
+
+            bCtx.save();
+            bCtx.translate(cx, cy);
+
+            // Sombra proyectada
+            bCtx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+            bCtx.beginPath();
+            bCtx.ellipse(0, mh * 0.52, mw * 0.50, 14, 0, 0, Math.PI * 2);
+            bCtx.fill();
+
+            // Contorno de Marraqueta Boliviana (4 lóbulos unidos con cintura central)
+            const drawMarraquetaPath = (w, h) => {
+                const hw = w / 2;
+                const hh = h / 2;
+                bCtx.beginPath();
+                bCtx.moveTo(-hw * 0.88, -hh * 0.15);
+                bCtx.bezierCurveTo(-hw * 0.92, -hh * 0.95, -hw * 0.22, -hh * 1.02, -hw * 0.04, -hh * 0.68);
+                bCtx.quadraticCurveTo(0, -hh * 0.58, hw * 0.04, -hh * 0.68);
+                bCtx.bezierCurveTo(hw * 0.22, -hh * 1.02, hw * 0.92, -hh * 0.95, hw * 0.88, -hh * 0.15);
+                bCtx.quadraticCurveTo(hw * 0.78, 0, hw * 0.88, hh * 0.15);
+                bCtx.bezierCurveTo(hw * 0.92, hh * 0.95, hw * 0.22, hh * 1.02, hw * 0.04, hh * 0.68);
+                bCtx.quadraticCurveTo(0, hh * 0.58, -hw * 0.04, hh * 0.68);
+                bCtx.bezierCurveTo(-hw * 0.22, hh * 1.02, -hw * 0.92, hh * 0.95, -hw * 0.88, hh * 0.15);
+                bCtx.quadraticCurveTo(-hw * 0.78, 0, -hw * 0.88, -hh * 0.15);
+                bCtx.closePath();
+            };
+
+            // Color de corteza horneada (opacado por retrogradación S(t) o resecamiento)
+            const dull = Math.max(dryFactor, staleFactor * 0.7);
+            const crustGrad = bCtx.createLinearGradient(0, -mh * 0.85, 0, mh * 0.85);
+            if (gummyFactor > 0.1) {
+                crustGrad.addColorStop(0, `rgb(${Math.round(224 - gummyFactor * 75)}, ${Math.round(132 - gummyFactor * 45)}, ${Math.round(24 + gummyFactor * 25)})`);
+                crustGrad.addColorStop(1, '#5c3114');
+            } else {
+                crustGrad.addColorStop(0, `rgb(${Math.round(224 - dull * 22)}, ${Math.round(132 + dull * 36)}, ${Math.round(24 + dull * 98)})`);
+                crustGrad.addColorStop(1, `rgb(${Math.round(154 + dull * 20)}, ${Math.round(72 + dull * 48)}, ${Math.round(16 + dull * 68)})`);
+            }
+
+            bCtx.fillStyle = crustGrad;
+            drawMarraquetaPath(mw, mh);
+            bCtx.fill();
+
+            bCtx.clip();
+
+            // Volumen de los 4 cuerpos/lóbulos
+            const lobePositions = [
+                { x: -mw * 0.23, y: -mh * 0.24 },
+                { x:  mw * 0.23, y: -mh * 0.24 },
+                { x: -mw * 0.23, y:  mh * 0.24 },
+                { x:  mw * 0.23, y:  mh * 0.24 }
+            ];
+
+            lobePositions.forEach(lp => {
+                const lGrad = bCtx.createRadialGradient(lp.x - 8, lp.y - 8, 4, lp.x, lp.y, mw * 0.28);
+                lGrad.addColorStop(0, `rgba(253, 224, 71, ${0.20 * (1 - staleFactor * 0.6)})`);
+                lGrad.addColorStop(1, 'rgba(120, 53, 15, 0.28)');
+                bCtx.fillStyle = lGrad;
+                bCtx.beginPath();
+                bCtx.ellipse(lp.x, lp.y, mw * 0.24, mh * 0.25, 0, 0, Math.PI * 2);
+                bCtx.fill();
+            });
+
+            // Greña central dorada y hendidura divisoria en cruz
+            bCtx.fillStyle = dull > 0.45 ? '#d6c7b2' : '#f59e0b';
+            bCtx.beginPath();
+            bCtx.ellipse(0, 0, mw * 0.42, mh * 0.065, 0, 0, Math.PI * 2);
+            bCtx.fill();
+
+            bCtx.strokeStyle = '#78350f';
+            bCtx.lineWidth = 2.4;
+            bCtx.beginPath();
+            bCtx.moveTo(-mw * 0.42, 0);
+            bCtx.lineTo(mw * 0.42, 0);
+            bCtx.stroke();
+
+            bCtx.strokeStyle = 'rgba(120, 53, 15, 0.85)';
+            bCtx.lineWidth = 2.8;
+            bCtx.beginPath();
+            bCtx.moveTo(0, -mh * 0.42);
+            bCtx.lineTo(0, mh * 0.42);
+            bCtx.stroke();
+
+            // Brillo inicial de corteza recién horneada
+            const crispGloss = Math.max(0, 1 - (gummyFactor + dryFactor + staleFactor) * 1.2);
+            if (crispGloss > 0.05) {
+                bCtx.fillStyle = `rgba(254, 243, 199, ${0.28 * crispGloss})`;
+                lobePositions.forEach(lp => {
+                    bCtx.beginPath();
+                    bCtx.ellipse(lp.x - 6, lp.y - 6, mw * 0.10, mh * 0.06, -0.2, 0, Math.PI * 2);
+                    bCtx.fill();
+                });
+            }
+
+            // Brillo húmedo / manchas por gomosidad (a_wc > 0.85)
+            if (gummyFactor > 0.15) {
+                bCtx.fillStyle = `rgba(92, 49, 20, ${0.42 * gummyFactor})`;
+                for (let i = 0; i < 20; i++) {
+                    const gx = Math.sin(i * 47.3) * (mw * 0.38);
+                    const gy = Math.cos(i * 29.1) * (mh * 0.34);
+                    bCtx.beginPath();
+                    bCtx.ellipse(gx, gy, 15, 7, 0.2, 0, Math.PI * 2);
+                    bCtx.fill();
+                }
+            }
+
+            // Microgrietas dinámicas por deshidratación en altura (a_wc < 0.68)
+            if (dryFactor > 0.1) {
+                const numCracks = Math.floor(dryFactor * 28);
+                bCtx.strokeStyle = `rgba(248, 240, 228, ${0.25 + dryFactor * 0.50})`;
+                bCtx.lineWidth = 1.2;
+                for (let c = 0; c < numCracks; c++) {
+                    const sx = Math.sin(c * 91.7) * (mw * 0.38);
+                    const sy = Math.cos(c * 53.3) * (mh * 0.34);
+                    bCtx.beginPath();
+                    bCtx.moveTo(sx, sy);
+                    bCtx.lineTo(sx + Math.cos(c * 2) * 15, sy + Math.sin(c * 3) * 11);
+                    bCtx.lineTo(sx + Math.cos(c * 2) * 24, sy + Math.sin(c) * 18);
+                    bCtx.stroke();
+                }
+            }
+
+            // Colonias orgánicas de Penicillium (verde azulado) y Rhizopus (oscuro)
+            state.moldColonies.forEach(col => {
+                if (m.M_pct >= col.appearAt) {
+                    const growth = Math.min(1, (m.M_pct - col.appearAt) / 24);
+                    const r = col.maxRadius * growth;
+                    const mx = col.nx * (mw * 0.44);
+                    const my = col.ny * (mh * 0.42);
+
+                    // Borde blanco micelial
+                    bCtx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+                    bCtx.beginPath();
+                    bCtx.arc(mx, my, r * 1.28, 0, Math.PI * 2);
+                    bCtx.fill();
+
+                    // Esporulación central
+                    bCtx.fillStyle = col.species === 'penicillium' ? '#0f766e' : '#334155';
+                    bCtx.beginPath();
+                    bCtx.arc(mx, my, r * 0.84, 0, Math.PI * 2);
+                    bCtx.fill();
+
+                    // Hifas radiales
+                    bCtx.strokeStyle = 'rgba(226, 232, 240, 0.58)';
+                    bCtx.lineWidth = 0.85;
+                    col.hyphae.forEach(h => {
+                        bCtx.beginPath();
+                        bCtx.moveTo(mx, my);
+                        bCtx.lineTo(mx + Math.cos(h.a) * r * h.l * 1.45, my + Math.sin(h.a) * r * h.l * 1.45);
+                        bCtx.stroke();
+                    });
+                }
+            });
+
+            bCtx.restore();
+            bCtx.restore();
+        }
+
+        // ============================================================================
+        // 6. ACTUALIZACIÓN DE TELEMETRÍA Y TABLA
+        // ============================================================================
+        function formatErrorPercent(error) {
+            return error > 0 && error < 0.0001
+                ? error.toExponential(2)
+                : error.toFixed(4);
+        }
+
+        function updateFrame() {
+            const cur = sampleTrajectory(state.simData, state.currentTime);
+            const ref = sampleTrajectory(state.refData, state.currentTime);
+            if (!cur || !ref) return;
+
+            const days = state.currentTime / 24;
+            document.getElementById('hud-time-h').textContent = state.currentTime.toFixed(1);
+            document.getElementById('hud-time-d').textContent = days.toFixed(2);
+            document.getElementById('lbl-scrubber-step').textContent = `t = ${state.currentTime.toFixed(2)} h (Día ${days.toFixed(2)} / 7.00)`;
+            document.getElementById('time-scrubber').value = state.currentTime;
+
+            const absErr = Math.abs(cur.M_pct - ref.M_pct);
+            document.getElementById('err-abs-val').textContent = `${formatErrorPercent(absErr)} %`;
+
+            const euler = sampleTrajectory(state.eulerData, state.currentTime);
+            const heun = sampleTrajectory(state.heunData, state.currentTime);
+            const rk4 = sampleTrajectory(state.rk4Data, state.currentTime);
+            document.getElementById('comparison-time').textContent = state.currentTime.toFixed(1);
+            document.getElementById('comparison-dt').textContent = state.dt.toFixed(2);
+            document.getElementById('comparison-euler').textContent = `${euler.M_pct.toFixed(2)}%`;
+            document.getElementById('comparison-euler-error').textContent =
+                formatErrorPercent(Math.abs(euler.M_pct - ref.M_pct));
+            document.getElementById('comparison-heun').textContent = `${heun.M_pct.toFixed(2)}%`;
+            document.getElementById('comparison-heun-error').textContent =
+                formatErrorPercent(Math.abs(heun.M_pct - ref.M_pct));
+            document.getElementById('comparison-rk4').textContent = `${rk4.M_pct.toFixed(2)}%`;
+            document.getElementById('comparison-rk4-error').textContent =
+                formatErrorPercent(Math.abs(rk4.M_pct - ref.M_pct));
+            document.getElementById('comparison-reference').textContent = `${ref.M_pct.toFixed(2)}%`;
+            const m0 = 0.012;
+            const q0 = 0.065;
+            const analyticM = (m0 * (1 + ref.q)) /
+                (m0 * (1 + ref.q) + (1 - m0) * (1 + q0));
+            document.getElementById('comparison-analytic').textContent = `${(analyticM * 100).toFixed(4)}%`;
+
+            // Estadísticas de estado
+            document.getElementById('stat-awc').textContent = cur.a_wc.toFixed(3);
+            document.getElementById('stat-awm').textContent = cur.a_wm.toFixed(3);
+            document.getElementById('stat-retro').textContent = `${cur.S_pct.toFixed(1)}%`;
+            document.getElementById('stat-moho').textContent = `${cur.M_pct.toFixed(1)}%`;
+            document.getElementById('stat-q').textContent = cur.q > 999 ? cur.q.toExponential(1) : cur.q.toFixed(2);
+
+            const crustTag = document.getElementById('stat-crust-tag');
+            if (cur.a_wc > 0.85) {
+                crustTag.textContent = "Gomosa / Correosa";
+                crustTag.className = "text-[10px] text-cyan-300 truncate";
+            } else if (cur.a_wc < 0.68) {
+                crustTag.textContent = "Seca / Agrietada";
+                crustTag.className = "text-[10px] text-amber-300 truncate";
+            } else {
+                crustTag.textContent = "Crujiente ideal";
+                crustTag.className = "text-[10px] text-emerald-300 truncate";
+            }
+
+            // Alerta de aptitud de consumo y diagnóstico
+            const badgeConsumo = document.getElementById('badge-consumo');
+            const diag = document.getElementById('hud-diagnosis');
+
+            if (cur.M_pct >= 15.0) {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                badgeConsumo.textContent = "NO APTA (MOHO VISIBLE)";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-rose-950/90 backdrop-blur-md text-rose-200 px-2.5 py-1.5 rounded-lg border border-rose-500/40 text-[11px] font-semibold text-center";
+                diag.textContent = `⚠️ Colonización fúngica M(t) = ${cur.M_pct.toFixed(1)}% (Penicillium / Rhizopus)`;
+            } else if (cur.M_pct >= 5.0) {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                badgeConsumo.textContent = "RIESGO MICROBIOLÓGICO";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-amber-950/90 backdrop-blur-md text-amber-200 px-2.5 py-1.5 rounded-lg border border-amber-500/40 text-[11px] font-medium text-center";
+                diag.textContent = `Germinación temprana de esporas (M = ${cur.M_pct.toFixed(1)}%) y envejecimiento ${cur.S_pct.toFixed(0)}%`;
+            } else if (cur.S_pct >= 65.0) {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40";
+                badgeConsumo.textContent = "DURA (ENVEJECIDA)";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-orange-950/90 backdrop-blur-md text-orange-200 px-2.5 py-1.5 rounded-lg border border-orange-500/40 text-[11px] font-medium text-center";
+                diag.textContent = `🥖 Miga endurecida por retrogradación Avrami S(t) = ${cur.S_pct.toFixed(1)}%`;
+            } else if (cur.a_wc > 0.85) {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+                badgeConsumo.textContent = "CORTEZA GOMOSA";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-cyan-950/90 backdrop-blur-md text-cyan-200 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 text-[11px] font-medium text-center";
+                diag.textContent = `💧 Absorción rápida de humedad ambiental (a_wc = ${cur.a_wc.toFixed(3)})`;
+            } else if (cur.a_wc < 0.68) {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                badgeConsumo.textContent = "CORTEZA RESECA";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-amber-950/90 backdrop-blur-md text-amber-200 px-2.5 py-1.5 rounded-lg border border-amber-500/40 text-[11px] font-medium text-center";
+                diag.textContent = `🏜️ Deshidratación por baja presión barométrica (a_wc = ${cur.a_wc.toFixed(3)})`;
+            } else {
+                badgeConsumo.className = "text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                badgeConsumo.textContent = "APTA / FRESCA";
+                diag.className = "absolute bottom-2.5 left-2.5 right-2.5 bg-emerald-950/90 backdrop-blur-md text-emerald-200 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 text-[11px] font-medium text-center";
+                diag.textContent = "✅ Marraqueta fresca, corteza crujiente y miga elástica";
+            }
+
+            renderBreadCanvas(cur);
+            renderPlotCanvas();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            let html = '';
+            state.simData.forEach(pt => {
+                const euler = sampleTrajectory(state.eulerData, pt.t);
+                const heun = sampleTrajectory(state.heunData, pt.t);
+                const rk4 = sampleTrajectory(state.rk4Data, pt.t);
+                const ref = sampleTrajectory(state.refData, pt.t);
+                const eulerErr = Math.abs(euler.M_pct - ref.M_pct);
+                const heunErr = Math.abs(heun.M_pct - ref.M_pct);
+                const rk4Err = Math.abs(rk4.M_pct - ref.M_pct);
+                const qFmt = pt.q > 999 ? pt.q.toExponential(2) : pt.q.toFixed(4);
+                const highlight = (pt.t === 2 || pt.t === 72 || pt.t === 168) ? 'bg-cyan-500/10' : '';
+                html += `
+                    <tr class="${highlight} hover:bg-slate-800/60">
+                        <td class="p-2 font-semibold text-white">${pt.t.toFixed(1)}</td>
+                        <td class="p-2 text-sky-300">${pt.a_wc.toFixed(4)}</td>
+                        <td class="p-2 text-cyan-300">${pt.a_wm.toFixed(4)}</td>
+                        <td class="p-2 text-orange-300">${pt.S_pct.toFixed(2)}%</td>
+                        <td class="p-2 text-amber-300">${qFmt}</td>
+                        <td class="p-2 text-sky-700">${euler.M_pct.toFixed(2)}%</td>
+                        <td class="p-2 ${eulerErr > 2.0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${formatErrorPercent(eulerErr)}%</td>
+                        <td class="p-2 text-amber-700">${heun.M_pct.toFixed(2)}%</td>
+                        <td class="p-2 ${heunErr > 2.0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${formatErrorPercent(heunErr)}%</td>
+                        <td class="p-2 text-emerald-700 font-semibold">${rk4.M_pct.toFixed(2)}%</td>
+                        <td class="p-2 ${rk4Err > 2.0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${formatErrorPercent(rk4Err)}%</td>
+                        <td class="p-2 text-slate-300">${ref.M_pct.toFixed(2)}%</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function downloadCSV() {
+            let csv = "t_n_horas,a_wc_metodo_elegido,a_wm_metodo_elegido,S_pct_metodo_elegido,q_metodo_elegido,M_Euler_pct,Error_Euler_pct,M_Heun_pct,Error_Heun_pct,M_RK4_pct,Error_RK4_pct,M_ref_RK4_0_05_pct\n";
+            state.simData.forEach(pt => {
+                const euler = sampleTrajectory(state.eulerData, pt.t);
+                const heun = sampleTrajectory(state.heunData, pt.t);
+                const rk4 = sampleTrajectory(state.rk4Data, pt.t);
+                const ref = sampleTrajectory(state.refData, pt.t);
+                const eulerErr = Math.abs(euler.M_pct - ref.M_pct);
+                const heunErr = Math.abs(heun.M_pct - ref.M_pct);
+                const rk4Err = Math.abs(rk4.M_pct - ref.M_pct);
+                csv += `${pt.t},${pt.a_wc.toFixed(6)},${pt.a_wm.toFixed(6)},${pt.S_pct.toFixed(4)},${pt.q.toExponential(6)},${euler.M_pct.toFixed(4)},${eulerErr.toFixed(6)},${heun.M_pct.toFixed(4)},${heunErr.toFixed(6)},${rk4.M_pct.toFixed(4)},${rk4Err.toFixed(6)},${ref.M_pct.toFixed(4)}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `marraqueta_baranyi_${state.cityName.replace(/[^a-zA-Z0-9]/g, '_')}_${state.method}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================================================
+        // 7. INTERACCIÓN Y EVENTOS
+        // ============================================================================
+        function switchBottomTab(tab) {
+            ['table', 'math'].forEach(id => {
+                document.getElementById(`btab-view-${id}`).classList.toggle('hidden', id !== tab);
+                const btn = document.getElementById(`btab-btn-${id}`);
+                btn.className = id === tab
+                    ? "px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500 text-slate-950 shadow transition"
+                    : "px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition";
+            });
+        }
+
+        function jumpToHour(hr) {
+            state.isPlaying = false;
+            document.getElementById('icon-play').textContent = '▶';
+            document.getElementById('txt-play').textContent = 'Simular';
+            state.currentTime = Math.min(state.tmax, Math.max(0, hr));
+            updateFrame();
+        }
+
+        function syncEnvUI() {
+            document.getElementById('slider-altitud').value = state.altitud;
+            document.getElementById('lbl-altitud').textContent = state.altitud;
+            document.getElementById('lbl-presion').textContent = state.presion.toFixed(1);
+            document.getElementById('slider-presion').value = state.presion;
+            document.getElementById('lbl-presion-directa').textContent = state.presion.toFixed(1);
+            document.getElementById('slider-temp').value = state.temp;
+            document.getElementById('lbl-temp').textContent = state.temp.toFixed(1);
+            document.getElementById('slider-hr').value = state.hr;
+            document.getElementById('lbl-hr').textContent = state.hr;
+            document.getElementById('badge-presion').textContent = `P = ${state.presion.toFixed(1)} kPa`;
+            document.getElementById('header-city-badge').textContent = `📍 ${state.cityName} (${state.altitud} m | ${state.presion.toFixed(1)} kPa)`;
+        }
+
+        document.querySelectorAll('.city-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.city-btn').forEach(b => {
+                    const isNevera = b.dataset.city === 'nevera';
+                    b.className = `city-btn ${isNevera ? 'col-span-2 flex items-center justify-between' : ''} text-left p-2 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-950/50 transition`;
+                });
+                const isNevera = btn.dataset.city === 'nevera';
+                btn.className = `city-btn active ${isNevera ? 'col-span-2 flex items-center justify-between' : ''} text-left p-2 rounded-xl border-2 border-cyan-400 bg-cyan-950/30 transition`;
+
+                const c = CITIES[btn.dataset.city];
+                state.cityName = c.name;
+                state.altitud = c.alt;
+                state.presion = c.P;
+                state.temp = c.T;
+                state.hr = c.HR;
+
+                syncEnvUI();
+                solveSimulation();
+            });
+        });
+
+        document.getElementById('slider-altitud').addEventListener('input', e => {
+            state.altitud = Number(e.target.value);
+            state.presion = calcBarometricPressure(state.altitud);
+            state.cityName = "Personalizado";
+            syncEnvUI();
+            solveSimulation();
+        });
+
+        document.getElementById('slider-presion').addEventListener('input', e => {
+            state.presion = Number(e.target.value);
+            state.cityName = "Personalizado";
+            syncEnvUI();
+            solveSimulation();
+        });
+
+        document.getElementById('slider-temp').addEventListener('input', e => {
+            state.temp = Number(e.target.value);
+            state.cityName = "Personalizado";
+            syncEnvUI();
+            solveSimulation();
+        });
+
+        document.getElementById('slider-hr').addEventListener('input', e => {
+            state.hr = Number(e.target.value);
+            state.cityName = "Personalizado";
+            syncEnvUI();
+            solveSimulation();
+        });
+
+        document.getElementById('select-storage').addEventListener('change', e => {
+            state.storage = e.target.value;
+            solveSimulation();
+        });
+
+        document.getElementById('select-method').addEventListener('change', e => {
+            state.method = e.target.value;
+            solveSimulation();
+        });
+
+        document.getElementById('select-dt').addEventListener('change', e => {
+            state.dt = Number(e.target.value);
+            solveSimulation();
+        });
+
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+            if (state.currentTime >= state.tmax) state.currentTime = 0;
+            state.isPlaying = !state.isPlaying;
+            document.getElementById('icon-play').textContent = state.isPlaying ? '⏸' : '▶';
+            document.getElementById('txt-play').textContent = state.isPlaying ? 'Pausar' : 'Simular';
+        });
+
+        document.getElementById('select-speed').addEventListener('change', e => {
+            state.speed = Number(e.target.value);
+        });
+
+        document.getElementById('time-scrubber').addEventListener('input', e => {
+            state.isPlaying = false;
+            document.getElementById('icon-play').textContent = '▶';
+            document.getElementById('txt-play').textContent = 'Simular';
+            state.currentTime = Number(e.target.value);
+            updateFrame();
+        });
+
+        let lastTs = 0;
+        function tick(ts) {
+            if (!lastTs) lastTs = ts;
+            const dtSec = Math.min(0.1, (ts - lastTs) / 1000);
+            lastTs = ts;
+
+            if (state.isPlaying) {
+                const baseRate = state.currentTime < 4 ? 1.5 : 14.0;
+                state.currentTime += dtSec * baseRate * state.speed;
+
+                if (state.currentTime >= state.tmax) {
+                    state.currentTime = state.tmax;
+                    state.isPlaying = false;
+                    document.getElementById('icon-play').textContent = '▶';
+                    document.getElementById('txt-play').textContent = 'Simular';
+                }
+                updateFrame();
+            }
+            requestAnimationFrame(tick);
+        }
+
+        window.addEventListener('resize', updateFrame);
+
+        window.onload = function () {
+            generateMoldColonies();
+            syncEnvUI();
+            solveSimulation();
+            requestAnimationFrame(tick);
+        };
+    </script>
+</body>
+</html>
